@@ -1,0 +1,18 @@
+'use strict';
+if(!s.stall)s.stall={product:'wheat',prices:{wheat:7,chicken:16},turn:0,sales:0,revenue:0};
+const stallGoods={wheat:{name:'小麦',pack:3,cost:12,min:3,max:10,budgets:[6,8,7]},chicken:{name:'道口烧鸡',pack:1,cost:12,min:12,max:22,budgets:[16,20,18]}},stallGuests=['买菜的街坊','路过的游客','下班的邻居'];
+function stallStock(){const item=stallGoods[s.stall.product];if(s.coins<item.cost){toast('补货需要 '+item.cost+' 铜钱，也可以种田自产小麦');return false}s.coins-=item.cost;s.bag[s.stall.product]=(s.bag[s.stall.product]||0)+item.pack;save();toast('补好了 '+item.name+' ×'+item.pack);return true}
+function changeStallPrice(delta){let k=s.stall.product,v=stallGoods[k];s.stall.prices[k]=Math.max(v.min,Math.min(v.max,s.stall.prices[k]+delta));save();stallMenu()}
+function makeStallSale(){let k=s.stall.product,item=stallGoods[k],price=s.stall.prices[k],budget=item.budgets[s.stall.turn%3];if((s.bag[k]||0)<1){toast('没货啦，先补货或去田里收获');return false}if(price>budget){toast('客人摇头：有点贵，我最多出 '+budget+' 铜钱');return false}s.bag[k]--;s.coins+=price;s.stall.sales++;s.stall.revenue+=price;s.stall.turn++;save();toast('卖出 '+item.name+' ×1，收入 '+price+' 铜钱');return true}
+function stallCustomer(){let k=s.stall.product,item=stallGoods[k],guest=stallGuests[s.stall.turn%3],budget=item.budgets[s.stall.turn%3];panel('老街摆摊 · 来客了',guest+'：来一份'+item.name,'你的标价 '+s.stall.prices[k]+' 铜钱 · 背包库存 '+(s.bag[k]||0)+'\n\n“我最多打算花 '+budget+' 铜钱，你看这个价格中不中？”',[['按标价卖一份',()=>{makeStallSale();stallMenu()}],['便宜 1 铜钱再商量',()=>{s.stall.prices[k]=Math.max(item.min,s.stall.prices[k]-1);save();stallCustomer()}],['等下一位客人',()=>{s.stall.turn++;save();stallCustomer()}],['先整理摊位',stallMenu]])}
+function stallMenu(){let k=s.stall.product,item=stallGoods[k];panel('我的老街小摊','摆张小桌，把日子经营好。','正在卖：'+item.name+'\n标价：'+s.stall.prices[k]+' 铜钱 / 份　库存：'+(s.bag[k]||0)+'\n累计成交 '+s.stall.sales+' 单 · 累计销售收入 '+s.stall.revenue+' 铜钱\n\n小麦可以自己种，也可以进货。这里的销售收入未扣除种子或进货成本。',[['开张，迎接客人',stallCustomer],['补货 '+item.pack+' 份 · '+item.cost+' 铜钱',()=>{stallStock();stallMenu()}],['标价 -1',()=>changeStallPrice(-1)],['标价 +1',()=>changeStallPrice(1)],['换卖'+(k==='wheat'?'烧鸡':'小麦'),()=>{s.stall.product=k==='wheat'?'chicken':'wheat';save();stallMenu()}],['收摊，继续逛',()=>{}]])}
+function visitStall(){if(mini){toast('先完成河岸挑战');return}if(excursion)returnTown();if(room)leave();stopWalk();planWalk(315,645,stallMenu);toast('去老街自己的摊位')}
+const workDetect=detect,workInteract=interact,workWorld=worldDraw,workClick=c.onclick,workKeeper=keeper;
+detect=function(){workDetect();if(!excursion&&!room&&Math.hypot(p.x-315,p.y-645)<55)$('#interact').textContent='经营摊位 E'};
+interact=function(){if(!$('#panel').open&&!excursion&&!room&&Math.hypot(p.x-315,p.y-645)<55){stallMenu();return}workInteract()};$('#interact').onclick=interact;
+worldDraw=function(){workWorld();if(!excursion&&!room){R(306,641,55,13,'#3b5747');txt('我的小摊 · E',333,650,'#f9dca3',8)}};
+c.onclick=e=>{if(!excursion&&!room&&!$('#panel').open){let b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*viewW+cam.x,y=(e.clientY-b.top)/b.height*viewH+cam.y;if(x>305&&x<365&&y>590&&y<660){visitStall();return}}workClick(e)};
+keeper=function(){workKeeper();if(room==='chicken'&&$('#panel').open){let b=document.createElement('button');b.textContent='去经营自己的摊位';b.onclick=()=>{$('#panel').close();visitStall()};$('#choices').append(b)}};
+$('#regions').onclick=()=>panel('滑县区域地图','今天想做点什么？','逛古镇、看地标，或者到田间劳作、经营自己的摊位。',[['道口古镇',returnTown],['明福寺塔',()=>{if(excursion)returnTown();visitTower()}],['滑浚站',visitStation],['田间劳作',visitFarm],['老街摆摊',visitStall]]);
+const laborUpdate=update;update=function(dt){laborUpdate(dt);if(excursion==='farm')cam.y=Math.max(0,Math.min(H-viewH,590-viewH*.4))};
+save();
