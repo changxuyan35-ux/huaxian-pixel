@@ -6,3 +6,4 @@ html,body{overscroll-behavior:none}button{touch-action:manipulation;-webkit-tap-
 @media(max-height:560px){#minimap{display:none}aside.expanded{display:block;top:90px;max-height:180px;overflow:auto}}
 
 .landmark #minimap{visibility:hidden!important}[hidden]{display:none!important}@media(max-width:760px){nav{max-width:260px}nav button{padding:8px 10px}#toast{bottom:215px}}
+#choices button{color:#fff3d0}#choices button:focus-visible{outline:3px solid #3d654c;outline-offset:3px}
